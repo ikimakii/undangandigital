@@ -4,9 +4,39 @@
 @source '../../storage/framework/views/*.php';
 @source "../**/*.blade.php";
 @source "../**/*.js";
-@source "../**/*.vue";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, Cambria, serif;
+    --font-display: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+
+    --color-songket-maroon: #641E2B;
+    --color-songket-maroon-dark: #4A141E;
+    --color-songket-gold: #C5A04F;
+    --color-songket-gold-light: #DFC383;
+    --color-songket-cream: #F5EBD8;
+    --color-songket-brown: #382820;
+    --color-songket-ivory: #FFFDF7;
+    --color-sriwijaya-emerald: #174D3D;
+    --color-sriwijaya-emerald-dark: #0F352A;
+}
+
+@layer utilities {
+    .gold-metallic-text {
+        background: linear-gradient(135deg, #B68F3C 0%, #DFC383 48%, #B38B37 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .gold-metallic-border {
+        border-color: #C5A04F;
+    }
+
+    .gold-shimmer-line {
+        background: linear-gradient(90deg, transparent 0%, #C5A04F 50%, transparent 100%);
+    }
+}
+
+[x-cloak] {
+    display: none !important;
 }
