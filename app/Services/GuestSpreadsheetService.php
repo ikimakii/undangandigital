@@ -7,9 +7,12 @@ use App\Models\Guest;
 use App\Models\Invitation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,14 +35,48 @@ class GuestSpreadsheetService
         }
 
         if (str_starts_with($digits, '08')) {
-            return '62' . substr($digits, 1);
+            return mb_substr('62' . substr($digits, 1), 0, 30);
         }
 
         if (str_starts_with($digits, '8')) {
-            return '62' . $digits;
+            return mb_substr('62' . $digits, 0, 30);
         }
 
-        return $digits;
+        return mb_substr($digits, 0, 30);
+    }
+
+    public static function sanitizeSpreadsheetString(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<int, array<int, mixed>>  $rows
+     */
+    public static function writeSafeRows(Worksheet $sheet, array $rows, int $startRow = 1): void
+    {
+        foreach ($rows as $rowOffset => $row) {
+            $excelRow = $startRow + $rowOffset;
+            foreach (array_values($row) as $colIndex => $value) {
+                if ($value === null) {
+                    continue;
+                }
+                $coord = Coordinate::stringFromColumnIndex($colIndex + 1) . $excelRow;
+                if (is_int($value) || is_float($value)) {
+                    $sheet->setCellValueExplicit($coord, $value, DataType::TYPE_NUMERIC);
+                } else {
+                    $sheet->setCellValueExplicit(
+                        $coord,
+                        self::sanitizeSpreadsheetString((string) $value),
+                        DataType::TYPE_STRING
+                    );
+                }
+            }
+        }
     }
 
     /**
@@ -47,8 +84,10 @@ class GuestSpreadsheetService
      */
     public function import(Event $event, UploadedFile $file): array
     {
-        $spreadsheet = IOFactory::load($file->getRealPath());
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        $reader = IOFactory::createReaderForFile($file->getRealPath());
+        $reader->setReadDataOnly(true);
+        $spreadsheet = $reader->load($file->getRealPath());
+        $rows = $spreadsheet->getActiveSheet()->toArray(null, false, true, false);
 
         $imported = 0;
         $skipped = 0;
@@ -163,7 +202,7 @@ class GuestSpreadsheetService
             ];
         }
 
-        $sheet->fromArray($rows, null, 'A1', true);
+        self::writeSafeRows($sheet, $rows);
         $this->styleHeaderRow($sheet, 'A1:L1');
         foreach (range('A', 'L') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);

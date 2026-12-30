@@ -26,7 +26,7 @@ class ReportExportService
     public function buildReportData(?int $eventId = null): array
     {
         $events = Event::query()->orderByDesc('event_date')->get(['id', 'event_name', 'event_date', 'location_name']);
-        $selectedEvent = $eventId ? Event::query()->with('template')->find($eventId) : null;
+        $selectedEvent = $eventId !== null ? Event::query()->with('template')->findOrFail($eventId) : null;
 
         $invQuery = Invitation::query()
             ->with(['guest', 'rsvp', 'event:id,event_name,event_date'])
@@ -112,7 +112,7 @@ class ReportExportService
             ];
         }
 
-        $sheet->fromArray($rows, null, 'A1', true);
+        GuestSpreadsheetService::writeSafeRows($sheet, $rows);
 
         $headerStyle = [
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFDF7']],

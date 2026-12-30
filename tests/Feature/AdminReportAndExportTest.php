@@ -145,3 +145,4 @@ class AdminReportAndExportTest extends TestCase
         $this->assertDatabaseHas('invitations', ['unique_code' => 'ARIF-001PLG']);
     }
 }
+

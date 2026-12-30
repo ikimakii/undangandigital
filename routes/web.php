@@ -19,7 +19,12 @@ Route::get('/', function () {
         ? InvitationTemplate::query()->where('is_active', true)->get()
         : collect();
     $sampleInvitations = Schema::hasTable('invitations')
-        ? Invitation::query()->with(['guest', 'event.template'])->where('is_active', true)->limit(3)->get()
+        ? Invitation::query()
+            ->with(['guest', 'event.template'])
+            ->where('is_active', true)
+            ->whereHas('event', fn ($q) => $q->where('is_active', true))
+            ->limit(3)
+            ->get()
         : collect();
 
     return view('welcome', compact('templates', 'sampleInvitations'));

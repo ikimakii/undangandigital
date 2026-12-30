@@ -49,7 +49,7 @@
 
             <div x-show="rsvpForm.status === 'attending'" x-cloak class="flex flex-col gap-1.5">
                 <label class="text-xs font-semibold uppercase tracking-wider opacity-80">Jumlah Tamu yang Akan Hadir</label>
-                <input type="number" min="1" max="10" x-model.number="rsvpForm.total_guests"
+                <input type="number" min="1" max="20" x-model.number="rsvpForm.total_guests"
                        class="rounded-xl border border-songket-brown/20 bg-white px-3.5 py-2.5 text-sm text-songket-brown focus:border-songket-maroon focus:outline-none">
             </div>
 

@@ -15,8 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class GuestController extends Controller
 {
@@ -95,22 +95,31 @@ class GuestController extends Controller
     public function update(UpdateGuestRequest $request, Guest $guest): RedirectResponse
     {
         $validated = $request->validated();
+        $newEventId = (int) $validated['event_id'];
 
-        $guest->update([
-            'event_id' => $validated['event_id'],
-            'name' => $validated['name'],
-            'whatsapp' => GuestSpreadsheetService::normalizeWhatsapp($validated['whatsapp'] ?? null),
-            'category' => trim((string) ($validated['category'] ?? '')) ?: 'Umum',
-            'address_or_institution' => $validated['address_or_institution'] ?? null,
-            'allocated_pax' => (int) ($validated['allocated_pax'] ?? 2),
-        ]);
+        DB::transaction(function () use ($guest, $validated, $newEventId): void {
+            $oldEventId = (int) $guest->event_id;
 
-        if ($guest->invitation && $guest->invitation->event_id !== (int) $validated['event_id']) {
-            $guest->invitation->update(['event_id' => $validated['event_id']]);
-        }
+            $guest->update([
+                'event_id' => $newEventId,
+                'name' => $validated['name'],
+                'whatsapp' => GuestSpreadsheetService::normalizeWhatsapp($validated['whatsapp'] ?? null),
+                'category' => trim((string) ($validated['category'] ?? '')) ?: 'Umum',
+                'address_or_institution' => $validated['address_or_institution'] ?? null,
+                'allocated_pax' => (int) ($validated['allocated_pax'] ?? 2),
+            ]);
+
+            $invitation = $guest->invitation;
+            if ($invitation && $oldEventId !== $newEventId) {
+                $invitation->update(['event_id' => $newEventId]);
+                $invitation->rsvp()->update(['event_id' => $newEventId]);
+                $invitation->guestMessages()->update(['event_id' => $newEventId]);
+                $invitation->views()->update(['event_id' => $newEventId]);
+            }
+        });
 
         return redirect()
-            ->route('admin.events.show', $guest->event_id)
+            ->route('admin.events.show', $newEventId)
             ->with('status', "Data penerima {$guest->name} berhasil diperbarui.");
     }
 
@@ -126,7 +135,7 @@ class GuestController extends Controller
     {
         try {
             $result = $service->import($event, $request->file('file'));
-        } catch (Throwable) {
+        } catch (SpreadsheetException) {
             return back()->withErrors([
                 'file' => 'File tidak dapat dibaca sebagai spreadsheet Excel/CSV yang valid.',
             ]);

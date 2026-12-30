@@ -99,16 +99,20 @@ class PublicInvitationController extends Controller
         $messageText = trim((string) ($validated['message'] ?? ''));
 
         [$rsvp, $createdMessage] = DB::transaction(function () use ($invitation, $validated, $status, $totalGuests, $messageText): array {
+            $attributes = [
+                'event_id' => $invitation->event_id,
+                'guest_name' => $validated['guest_name'],
+                'status' => $status,
+                'total_guests' => $totalGuests,
+                'confirmed_at' => now(),
+            ];
+            if ($messageText !== '') {
+                $attributes['notes'] = $messageText;
+            }
+
             $rsvp = Rsvp::query()->updateOrCreate(
                 ['invitation_id' => $invitation->id],
-                [
-                    'event_id' => $invitation->event_id,
-                    'guest_name' => $validated['guest_name'],
-                    'status' => $status,
-                    'total_guests' => $totalGuests,
-                    'notes' => $messageText !== '' ? $messageText : null,
-                    'confirmed_at' => now(),
-                ]
+                $attributes
             );
 
             $guestMessage = null;
@@ -195,11 +199,14 @@ class PublicInvitationController extends Controller
         }
 
         $now = now();
-        $invitation->update([
-            'opened_at' => $invitation->opened_at ?? $now,
-            'last_opened_at' => $now,
-            'visit_count' => $invitation->visit_count + 1,
-        ]);
+        Invitation::query()
+            ->whereKey($invitation->id)
+            ->update([
+                'opened_at' => $invitation->opened_at ?? $now,
+                'last_opened_at' => $now,
+                'visit_count' => DB::raw('visit_count + 1'),
+            ]);
+        $invitation->refresh();
 
         InvitationView::query()->create([
             'event_id' => $invitation->event_id,

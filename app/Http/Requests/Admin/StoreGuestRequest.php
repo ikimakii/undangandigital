@@ -16,7 +16,7 @@ class StoreGuestRequest extends FormRequest
         return [
             'event_id' => ['required', 'exists:events,id'],
             'name' => ['required', 'string', 'max:255'],
-            'whatsapp' => ['nullable', 'string', 'max:35'],
+            'whatsapp' => ['nullable', 'string', 'max:28'],
             'category' => ['nullable', 'string', 'max:60'],
             'address_or_institution' => ['nullable', 'string', 'max:255'],
             'allocated_pax' => ['nullable', 'integer', 'min:1', 'max:20'],

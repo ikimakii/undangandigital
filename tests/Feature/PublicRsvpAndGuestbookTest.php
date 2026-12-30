@@ -190,3 +190,4 @@ class PublicRsvpAndGuestbookTest extends TestCase
         $this->assertStringNotContainsString($xss, $publicHtml);
     }
 }
+
