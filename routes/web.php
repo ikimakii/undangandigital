@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\InvitationActionController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\PublicInvitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -40,6 +41,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/templates/{template}/apply', [TemplateController::class, 'applyToEvent'])->name('templates.apply');
 });
 
-Route::get('/invitation/{code}', function (string $code) {
-    return response("Invitation {$code}", 200);
-})->name('invitation.show');
+Route::get('/invitation/{code}', [PublicInvitationController::class, 'show'])->name('invitation.show');
+Route::get('/invitation/{code}/calendar.ics', [PublicInvitationController::class, 'downloadIcs'])->name('invitation.ics');

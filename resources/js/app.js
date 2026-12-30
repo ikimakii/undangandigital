@@ -1,9 +1,12 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
 import Swal from 'sweetalert2';
+import { registerInvitationComponents } from './invitation';
 
 window.Alpine = Alpine;
 window.Swal = Swal;
+
+registerInvitationComponents(Alpine);
 
 window.songketToast = (title, icon = 'success') => {
     return Swal.fire({
