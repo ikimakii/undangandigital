@@ -5,13 +5,24 @@ use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\GuestMessageAdminController;
 use App\Http\Controllers\Admin\InvitationActionController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublicInvitationController;
+use App\Models\Invitation;
+use App\Models\InvitationTemplate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
-    return view('welcome');
+    $templates = Schema::hasTable('invitation_templates')
+        ? InvitationTemplate::query()->where('is_active', true)->get()
+        : collect();
+    $sampleInvitations = Schema::hasTable('invitations')
+        ? Invitation::query()->with(['guest', 'event.template'])->where('is_active', true)->limit(3)->get()
+        : collect();
+
+    return view('welcome', compact('templates', 'sampleInvitations'));
 })->name('home');
 
 Route::middleware('guest')->group(function () {
@@ -43,6 +54,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::patch('/messages/{guestMessage}/toggle', [GuestMessageAdminController::class, 'toggle'])->name('messages.toggle');
     Route::delete('/messages/{guestMessage}', [GuestMessageAdminController::class, 'destroy'])->name('messages.destroy');
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
+    Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
 });
 
 Route::get('/invitation/{code}', [PublicInvitationController::class, 'show'])->name('invitation.show');
