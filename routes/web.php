@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,9 +18,14 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return response('Admin Dashboard', 200);
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/events/{event}/preview', [EventController::class, 'preview'])->name('events.preview');
+    Route::delete('/events/{event}/galleries/{gallery}', [EventController::class, 'destroyGallery'])->name('events.galleries.destroy');
+    Route::resource('events', EventController::class);
+
+    Route::get('/templates', [TemplateController::class, 'index'])->name('templates.index');
+    Route::post('/templates/{template}/apply', [TemplateController::class, 'applyToEvent'])->name('templates.apply');
 });
 
 Route::get('/invitation/{code}', function (string $code) {
