@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\GuestController;
+use App\Http\Controllers\Admin\GuestMessageAdminController;
 use App\Http\Controllers\Admin\InvitationActionController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Auth\LoginController;
@@ -39,7 +40,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/templates', [TemplateController::class, 'index'])->name('templates.index');
     Route::post('/templates/{template}/apply', [TemplateController::class, 'applyToEvent'])->name('templates.apply');
+
+    Route::patch('/messages/{guestMessage}/toggle', [GuestMessageAdminController::class, 'toggle'])->name('messages.toggle');
+    Route::delete('/messages/{guestMessage}', [GuestMessageAdminController::class, 'destroy'])->name('messages.destroy');
 });
 
 Route::get('/invitation/{code}', [PublicInvitationController::class, 'show'])->name('invitation.show');
 Route::get('/invitation/{code}/calendar.ics', [PublicInvitationController::class, 'downloadIcs'])->name('invitation.ics');
+Route::post('/invitation/{code}/rsvp', [PublicInvitationController::class, 'submitRsvp'])->middleware('throttle:15,1')->name('invitation.rsvp');
+Route::post('/invitation/{code}/messages', [PublicInvitationController::class, 'submitMessage'])->middleware('throttle:15,1')->name('invitation.messages.store');
